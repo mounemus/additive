@@ -383,8 +383,9 @@ export class TryonEngine {
         } else {
           allLens = false;
           const fm = m as THREE.MeshStandardMaterial;
-          if (fm.color) {
+          if (fm.color && !/goupille|acier/.test(label)) { // goupilles métal : couleur d'origine
             fm.userData.__origColor = fm.color.getHex();
+            fm.userData.__branch = /branche|temple/.test(label); // GLB MODUL'AIR bicolores
             this.frameMats.push(fm);
           }
         }
@@ -398,10 +399,14 @@ export class TryonEngine {
     this.holder.add(pivot);
   }
 
-  /** Recolore la monture (multiplie les textures) ; null → couleurs d'origine. */
-  setFrameColor(hex: string | null) {
+  /**
+   * Recolore la monture (multiplie les textures) ; null → couleurs d'origine.
+   * branchHex (facultatif) recolore les seuls matériaux de branches ; absent → hex.
+   */
+  setFrameColor(hex: string | null, branchHex?: string | null) {
     for (const m of this.frameMats) {
-      if (hex) m.color.set(hex);
+      const h = m.userData.__branch && branchHex !== undefined ? branchHex : hex;
+      if (h) m.color.set(h);
       else if (typeof m.userData.__origColor === "number") m.color.setHex(m.userData.__origColor);
     }
   }
@@ -552,6 +557,7 @@ function disposeObject(root: THREE.Object3D) {
 export function Tryon3DLive({
   modelUrl,
   frameColor,
+  branchColor,
   lensTint,
   onCapture,
   onFatal,
@@ -562,6 +568,8 @@ export function Tryon3DLive({
   modelUrl: string;
   /** Couleur monture (hex) appliquée au matériau principal ; null = origine. */
   frameColor?: string | null;
+  /** Couleur des branches (matériaux « branche/temple ») ; absent = frameColor. */
+  branchColor?: string | null;
   /** Teinte optionnelle des verres (hex). */
   lensTint?: string | null;
   onCapture: (dataUrl: string) => void;
@@ -628,8 +636,8 @@ export function Tryon3DLive({
 
   // Variantes couleur : recoloration en direct sans recharger le modèle.
   useEffect(() => {
-    if (modelReady) engineRef.current?.setFrameColor(frameColor ?? null);
-  }, [frameColor, modelReady]);
+    if (modelReady) engineRef.current?.setFrameColor(frameColor ?? null, branchColor);
+  }, [frameColor, branchColor, modelReady]);
   useEffect(() => {
     if (modelReady) engineRef.current?.setLensTint(lensTint ?? null);
   }, [lensTint, modelReady]);

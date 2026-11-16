@@ -44,6 +44,10 @@ type ViewerStatus = "loading" | "ready" | "failed";
 // facteur, le grain du matériau est donc préservé.
 
 const LENS_LABEL_RE = /lens|verre|glass|vitre|crystal|optic/i;
+/** Matériaux de branches (GLB MODUL'AIR : « branches_PA12 ») — coloris bicolore. */
+const BRANCH_LABEL_RE = /branche|temple/i;
+
+type Colors = { frame: string | null; branch?: string | null; lens?: string | null };
 
 /** Sous-ensemble non typé de l'API Material de <model-viewer>. */
 type MvMaterial = {
@@ -69,6 +73,8 @@ export function Model3DViewer({
   poster,
   locale = "fr",
   frameColorHex = null,
+  branchColorHex,
+  lensColorHex,
 }: {
   src: string;
   alt?: string;
@@ -77,6 +83,10 @@ export function Model3DViewer({
   locale?: Locale;
   /** Coloris de MONTURE (hex) appliqué aux matériaux non-verres ; null = origine. */
   frameColorHex?: string | null;
+  /** Coloris des branches (matériaux « branche/temple ») ; absent = celui de la monture. */
+  branchColorHex?: string | null;
+  /** Teinte des verres (hex) ; absent/null = teinte d'origine. */
+  lensColorHex?: string | null;
 }) {
   const [scriptReady, setScriptReady] = useState(false);
   const [status, setStatus] = useState<ViewerStatus>("loading");
@@ -84,20 +94,21 @@ export function Model3DViewer({
   const viewerRef = useRef<HTMLElement | null>(null);
   // Facteurs baseColor d'ORIGINE par matériau (restaurés quand hex = null).
   const origColorsRef = useRef(new Map<object, [number, number, number, number]>());
-  const frameColorRef = useRef<string | null>(frameColorHex);
+  const colors: Colors = { frame: frameColorHex, branch: branchColorHex, lens: lensColorHex };
+  const colorsRef = useRef<Colors>(colors);
+  const colorsKey = JSON.stringify(colors);
 
   /**
-   * Applique (ou restaure) la couleur de monture sur le modèle chargé.
-   * Si aucun matériau de monture n'est identifiable, ne fait rien — le
+   * Applique (ou restaure) les couleurs de monture / branches / verres sur le
+   * modèle chargé. Si aucun matériau n'est identifiable, ne fait rien — le
    * visualiseur reste intact quoi qu'il arrive (try/catch par matériau).
    */
-  const applyFrameColor = useCallback((hex: string | null) => {
+  const applyFrameColor = useCallback((c: Colors) => {
     const viewer = viewerRef.current as unknown as {
       model?: { materials?: MvMaterial[] };
     } | null;
     const materials = viewer?.model?.materials;
     if (!materials || !materials.length) return;
-    const rgb = hex ? hexToRgb01(hex) : null;
     for (const mat of materials) {
       try {
         const pbr = mat?.pbrMetallicRoughness;
@@ -114,11 +125,17 @@ export function Model3DViewer({
         // matériau en blending avec alpha nettement transparent.
         const alphaMode =
           typeof mat.getAlphaMode === "function" ? mat.getAlphaMode() : "OPAQUE";
-        const isLens =
-          LENS_LABEL_RE.test(String(mat.name ?? "")) ||
-          (alphaMode === "BLEND" && factor[3] < 0.9);
-        if (isLens) continue;
+        const name = String(mat.name ?? "");
+        if (/goupille|acier/i.test(name)) continue; // quincaillerie métal : jamais recolorée
+        const isLens = LENS_LABEL_RE.test(name) || (alphaMode === "BLEND" && factor[3] < 0.9);
+        const hex = isLens
+          ? c.lens ?? null
+          : BRANCH_LABEL_RE.test(name) && c.branch !== undefined
+            ? c.branch
+            : c.frame;
+        if (isLens && c.lens === undefined) continue;
         if (!stored) origColorsRef.current.set(mat as object, factor);
+        const rgb = hex ? hexToRgb01(hex) : null;
         if (rgb) pbr.setBaseColorFactor([rgb[0], rgb[1], rgb[2], factor[3]]);
         else pbr.setBaseColorFactor(factor);
       } catch {
@@ -129,9 +146,9 @@ export function Model3DViewer({
 
   // Ré-application au changement de coloris, sans recharger le GLB.
   useEffect(() => {
-    frameColorRef.current = frameColorHex;
-    if (status === "ready") applyFrameColor(frameColorHex);
-  }, [frameColorHex, status, applyFrameColor]);
+    colorsRef.current = JSON.parse(colorsKey) as Colors;
+    if (status === "ready") applyFrameColor(colorsRef.current);
+  }, [colorsKey, status, applyFrameColor]);
 
   // Respecte prefers-reduced-motion : pas d'auto-rotation.
   useEffect(() => {
@@ -183,7 +200,7 @@ export function Model3DViewer({
     const onLoad = () => {
       // Nouveau modèle : facteurs d'origine à re-capturer, coloris ré-appliqué.
       origColorsRef.current = new Map();
-      applyFrameColor(frameColorRef.current);
+      applyFrameColor(colorsRef.current);
       setStatus("ready");
     };
     const onError = () => setStatus("failed");

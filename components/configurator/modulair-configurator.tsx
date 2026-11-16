@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ModulairPreview } from "@/components/configurator/modulair-preview";
 import { FaceTryon } from "@/components/configurator/face-tryon";
+import { Model3DViewer } from "@/components/product/model-3d-viewer";
+import { Tryon3DLive } from "@/components/product/tryon-3d";
 import { FaceScanner, type ScanResult } from "@/components/configurator/face-scanner";
 import { cn, formatPrice } from "@/lib/utils";
 import {
@@ -20,6 +22,8 @@ import {
   DEFAULT_SELECTION,
   selectionSummaryFr,
   colorOf,
+  modulairModelUrl,
+  VERRE_HEX,
   type ModulairSelection,
   type ModulairConfig,
   type ModColor,
@@ -59,6 +63,13 @@ export function ModulairConfigurator() {
 
   const summary = useMemo(() => selectionSummaryFr(sel), [sel]);
   const selKey = JSON.stringify(sel);
+
+  // Modèle 3D CAO de la combinaison (forme × branches) ; null → aperçu 2D + essayage IA.
+  const modelUrl = modulairModelUrl(sel);
+  const [fail3d, setFail3d] = useState(false); // WebGL/GLB en échec → repli 2D
+  const faceHex = colorOf(sel.faceColor, cfg.colors).hex;
+  const branchHex = colorOf(sel.branchColor, cfg.colors).hex;
+  const lensHex = VERRE_HEX[sel.verre];
 
   // Config administrable (libellés + prix des éléments de combinaison).
   useEffect(() => {
@@ -201,11 +212,22 @@ export function ModulairConfigurator() {
             ))}
           </div>
 
-          {tab === "preview" && (
-            <motion.div key={selKey} initial={{ opacity: 0.6 }} animate={{ opacity: 1 }}>
-              <ModulairPreview selection={sel} className="aspect-[2/1] w-full" />
-            </motion.div>
-          )}
+          {tab === "preview" &&
+            (modelUrl ? (
+              <Model3DViewer
+                src={modelUrl}
+                alt={`Monture MODUL’AIR en 3D : ${summary}`}
+                frameColorHex={faceHex}
+                branchColorHex={branchHex}
+                lensColorHex={lensHex}
+                className="aspect-[2/1] w-full rounded-2xl"
+                locale="fr"
+              />
+            ) : (
+              <motion.div key={selKey} initial={{ opacity: 0.6 }} animate={{ opacity: 1 }}>
+                <ModulairPreview selection={sel} className="aspect-[2/1] w-full" />
+              </motion.div>
+            ))}
 
           {tab === "render" && (
             <div className="relative aspect-square overflow-hidden rounded-2xl border border-border bg-[#0a0a0a]">
@@ -231,9 +253,21 @@ export function ModulairConfigurator() {
             </div>
           )}
 
-          {tab === "ar" && (
-            <FaceTryon frameSrc={overlay?.image} frameBg={overlay?.bg} loading={overlayLoading} onCapture={(d) => setPhoto(d)} locale="fr" />
-          )}
+          {tab === "ar" &&
+            (modelUrl && !fail3d ? (
+              /* Essayage 3D en direct du GLB exact de la combinaison (bicolore). */
+              <Tryon3DLive
+                modelUrl={modelUrl}
+                frameColor={faceHex}
+                branchColor={branchHex}
+                lensTint={lensHex}
+                onCapture={(d) => setPhoto(d)}
+                onFatal={() => setFail3d(true)}
+                locale="fr"
+              />
+            ) : (
+              <FaceTryon frameSrc={overlay?.image} frameBg={overlay?.bg} loading={overlayLoading} onCapture={(d) => setPhoto(d)} locale="fr" />
+            ))}
 
           <p className="mt-4 text-sm text-muted">{summary}</p>
         </div>

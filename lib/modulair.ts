@@ -165,6 +165,33 @@ export function buildModulairPromptFr(sel: ModulairSelection): string {
   ].join(" ");
 }
 
+// ── Modèles 3D paramétriques (Rhino/Grasshopper, _medias/cao-modulair) ──────
+// Un GLB par forme × style de branches, aux cotes d'atelier (47□21,6-145).
+// Formes sans modèle CAO (géométrique, organique, sculpturale) → aperçu 2D.
+const GLB_FORMES: Partial<Record<FaceShapeMod, string>> = {
+  ronde: "ronde_panto",
+  ovale: "ovale",
+  carree: "carree",
+  rectangulaire: "rectangulaire",
+  papillon: "papillon",
+};
+
+/** Chemin public du GLB de la combinaison (à passer à withBase), ou null. */
+export function modulairModelUrl(sel: Pick<ModulairSelection, "faceShape" | "branchStyle">): string | null {
+  const forme = GLB_FORMES[sel.faceShape];
+  if (!forme || !BRANCH_STYLES.some((b) => b.id === sel.branchStyle)) return null;
+  return `/models/modulair/modulair_${forme}_${sel.branchStyle}.glb`;
+}
+
+/** Teinte des verres pour les vues 3D (hex opaque ; la transparence vient du GLB). */
+export const VERRE_HEX: Record<VerreType, string> = {
+  transparent: "#5a6b7a",
+  correcteurs: "#6b7c8a",
+  "solaire-teinte": "#1e1e1e",
+  degrade: "#3a3a3a",
+  reflechissant: "#78aaff",
+};
+
 export const VERRE_TINT: Record<VerreType, string> = {
   transparent: "rgba(180,200,220,0.18)",
   correcteurs: "rgba(180,200,220,0.12)",
