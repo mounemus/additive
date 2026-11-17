@@ -167,13 +167,16 @@ export function buildModulairPromptFr(sel: ModulairSelection): string {
 
 // ── Modèles 3D paramétriques (Rhino/Grasshopper, _medias/cao-modulair) ──────
 // Un GLB par forme × style de branches, aux cotes d'atelier (47□21,6-145).
-// Formes sans modèle CAO (géométrique, organique, sculpturale) → aperçu 2D.
-const GLB_FORMES: Partial<Record<FaceShapeMod, string>> = {
+// Les 8 formes ont leur modèle CAO ; l'aperçu 2D ne sert plus que de repli (WebGL indisponible).
+const GLB_FORMES: Record<FaceShapeMod, string> = {
   ronde: "ronde_panto",
   ovale: "ovale",
   carree: "carree",
   rectangulaire: "rectangulaire",
+  geometrique: "geometrique",
   papillon: "papillon",
+  organique: "organique",
+  sculpturale: "sculpturale",
 };
 
 /** Chemin public du GLB de la combinaison (à passer à withBase), ou null. */
