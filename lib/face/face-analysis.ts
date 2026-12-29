@@ -48,15 +48,24 @@ function center(points: Landmark[]): Landmark {
 }
 
 function irisDiameterPx(lm: Landmark[], ring: number[]): number {
-  // Diamètre estimé : double du rayon moyen du cercle d'iris.
-  const pts = ring.map((i) => lm[i]).filter(Boolean);
+  // Diamètre estimé : double du rayon moyen du cercle d'iris. Le premier indice
+  // est le centre de l'iris : l'inclure réduit le rayon d'un cinquième.
+  const pts = ring.slice(1).map((i) => lm[i]).filter(Boolean);
   if (pts.length < 4) return 0;
   const c = center(pts);
   const r = pts.reduce((s, p) => s + dist(c, p), 0) / pts.length;
   return r * 2;
 }
 
+/**
+ * Marque enregistrée avec les mesures : 2 = millimètres justes. Les dossiers sans
+ * marque datent du calcul où le centre de l'iris gonflait tout de 25 % ; l'atelier
+ * Studio⁺ s'en sert pour les ramener à l'échelle.
+ */
+export const ECHELLE = 2;
+
 export type FaceMeasurements = {
+  echelle: number;
   pupillaryDistanceMm: number;
   faceWidthMm: number;
   faceHeightMm: number;
@@ -97,6 +106,7 @@ export function measureFace(
   const noseBridge = dist(P(IDX.noseBridgeL), P(IDX.noseBridgeR)) * mmPerPx;
 
   return {
+    echelle: ECHELLE,
     pupillaryDistanceMm: round1(pd),
     faceWidthMm: round1(faceWidth),
     faceHeightMm: round1(faceHeight),
@@ -145,10 +155,12 @@ export function chasseRecommendation(m: FaceMeasurements): {
   else if (m.faceWidthMm < 145) frameWidth = "Monture moyenne (≈ 135 mm de large)";
   else frameWidth = "Monture large (≈ 145 mm de large)";
 
+  // Mesuré entre les yeux, où le nez est plus fin qu'aux plaquettes. Seuils 16 / 19
+  // ramenés à l'échelle juste (÷ 1,25) ; à recaler sur de vrais visages.
   const bridge =
-    m.noseBridgeMm < 16
+    m.noseBridgeMm < 12.8
       ? "Pont étroit (≈ 16 mm)"
-      : m.noseBridgeMm < 19
+      : m.noseBridgeMm < 15.2
         ? "Pont standard (≈ 17–18 mm)"
         : "Pont large (≈ 20 mm)";
 
@@ -175,7 +187,7 @@ export function averageMeasurements(series: FaceMeasurements[]): FaceMeasurement
   return out;
 }
 
-export const MEASUREMENT_LABELS: Record<keyof FaceMeasurements, string> = {
+export const MEASUREMENT_LABELS: Record<Exclude<keyof FaceMeasurements, "echelle">, string> = {
   pupillaryDistanceMm: "Écart pupillaire",
   faceWidthMm: "Largeur du visage",
   faceHeightMm: "Hauteur du visage",

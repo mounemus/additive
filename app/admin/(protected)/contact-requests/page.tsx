@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { RequestActions } from "@/components/admin/request-actions";
+import { atelierUrl } from "@/lib/face/atelier-link";
 
 export const dynamic = "force-dynamic";
 
@@ -111,7 +112,9 @@ export default async function AdminRequestsPage({
               Aucune demande de personnalisation pour le moment.
             </p>
           )}
-          {customizations.map((c) => (
+          {customizations.map((c) => {
+            const atelier = atelierUrl(c.faceShape, c.measurements);
+            return (
             <article key={c.id} className="rounded-2xl border border-border bg-surface p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -165,12 +168,17 @@ export default async function AdminRequestsPage({
 
               {c.measurements && (
                 <dl className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {Object.entries(c.measurements as Record<string, number>).map(([k, v]) => (
+                  {Object.entries(c.measurements as Record<string, number>).filter(([k]) => k.endsWith("Mm")).map(([k, v]) => (
                     <span key={k} className="rounded-md bg-foreground/[0.04] px-2 py-1 text-muted">
                       {k.replace(/Mm$/, "")}: <span className="font-medium text-foreground">{v} mm</span>
                     </span>
                   ))}
                 </dl>
+              )}
+              {atelier && (
+                <a href={atelier} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm text-accent-blue hover:underline">
+                  Ouvrir dans l&apos;atelier
+                </a>
               )}
 
               {(c.photoToken && photoByToken.get(c.photoToken)) || c.moodboardUrl ? (
@@ -204,7 +212,8 @@ export default async function AdminRequestsPage({
                 </p>
               )}
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

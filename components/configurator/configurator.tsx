@@ -58,7 +58,7 @@ import {
   type Boldness,
   type StyleTag,
 } from "@/lib/configurator";
-import { MEASUREMENT_LABELS, type FaceMeasurements } from "@/lib/face/face-analysis";
+import { MEASUREMENT_LABELS } from "@/lib/face/face-analysis";
 import { saveCartItem, clearCartItem } from "@/lib/cart";
 
 type PublicConfig = {
@@ -544,7 +544,7 @@ export function Configurator({ baseModel }: { baseModel?: string }) {
                       <div>
                         <p className="eyebrow mb-3 flex items-center gap-1.5"><Ruler className="h-3.5 w-3.5" /> Mesures (mm)</p>
                         <dl className="grid grid-cols-2 gap-2 text-sm">
-                          {(Object.keys(scan.measurements) as (keyof FaceMeasurements)[]).map((k) => (
+                          {(Object.keys(MEASUREMENT_LABELS) as (keyof typeof MEASUREMENT_LABELS)[]).map((k) => (
                             <div key={k} className="flex justify-between gap-2 rounded-lg bg-foreground/[0.03] px-3 py-1.5">
                               <dt className="text-muted">{MEASUREMENT_LABELS[k]}</dt>
                               <dd className="font-medium">{scan.measurements![k]}</dd>

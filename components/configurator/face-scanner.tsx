@@ -126,7 +126,7 @@ export function FaceScanner({ onComplete }: { onComplete: (r: ScanResult) => voi
 
           // Mesures accumulées (cap 90) + valeurs lissées pour l'affichage.
           const m = measureFace(landmarks, W, H);
-          if (m && m.pupillaryDistanceMm > 40 && m.pupillaryDistanceMm < 95) {
+          if (m && m.pupillaryDistanceMm > 40 && m.pupillaryDistanceMm < 80) {
             samplesRef.current.push(m);
             if (samplesRef.current.length > 90) samplesRef.current.shift();
           }
