@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { measureFace, type Landmark } from "@/lib/face/face-analysis";
+import { averageMeasurements, measureFace, type Landmark } from "@/lib/face/face-analysis";
 import { atelierUrl } from "@/lib/face/atelier-link";
 
 describe("measureFace — étalon de l'iris", () => {
@@ -16,16 +16,21 @@ describe("measureFace — étalon de l'iris", () => {
     // 200 px × 11,7 / 40 = 58,5 mm ; 73,1 mm avec l'ancien calcul (diamètre 32).
     expect(measureFace(lm, 1000, 1000)?.pupillaryDistanceMm).toBe(58.5);
   });
+
+  it("marque l'échelle, et la moyenne du scan la conserve", () => {
+    const m = measureFace(lm, 1000, 1000)!;
+    expect(averageMeasurements([m, m, m])?.echelle).toBe(2);
+  });
 });
 
 describe("atelierUrl", () => {
   it("ne transmet que la forme et les mesures connues", () => {
-    const url = atelierUrl("ovale", { pupillaryDistanceMm: 63, noseBridgeMm: 15.2, "a@b.ca": 1, faceWidthMm: "x" })!;
+    const url = atelierUrl("ovale", { pupillaryDistanceMm: 63, noseBridgeMm: 15.2, echelle: 2, "a@b.ca": 1, faceWidthMm: "x" })!;
     const [base, json] = url.split("#dossier=");
     expect(base).toBe("https://additive-studio.vercel.app/");
     expect(JSON.parse(decodeURIComponent(json))).toEqual({
       faceShape: "ovale",
-      measurements: { pupillaryDistanceMm: 63, noseBridgeMm: 15.2 },
+      measurements: { pupillaryDistanceMm: 63, noseBridgeMm: 15.2, echelle: 2 },
     });
   });
 

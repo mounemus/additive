@@ -57,7 +57,15 @@ function irisDiameterPx(lm: Landmark[], ring: number[]): number {
   return r * 2;
 }
 
+/**
+ * Marque enregistrée avec les mesures : 2 = millimètres justes. Les dossiers sans
+ * marque datent du calcul où le centre de l'iris gonflait tout de 25 % ; l'atelier
+ * Studio⁺ s'en sert pour les ramener à l'échelle.
+ */
+export const ECHELLE = 2;
+
 export type FaceMeasurements = {
+  echelle: number;
   pupillaryDistanceMm: number;
   faceWidthMm: number;
   faceHeightMm: number;
@@ -98,6 +106,7 @@ export function measureFace(
   const noseBridge = dist(P(IDX.noseBridgeL), P(IDX.noseBridgeR)) * mmPerPx;
 
   return {
+    echelle: ECHELLE,
     pupillaryDistanceMm: round1(pd),
     faceWidthMm: round1(faceWidth),
     faceHeightMm: round1(faceHeight),
@@ -176,7 +185,7 @@ export function averageMeasurements(series: FaceMeasurements[]): FaceMeasurement
   return out;
 }
 
-export const MEASUREMENT_LABELS: Record<keyof FaceMeasurements, string> = {
+export const MEASUREMENT_LABELS: Record<Exclude<keyof FaceMeasurements, "echelle">, string> = {
   pupillaryDistanceMm: "Écart pupillaire",
   faceWidthMm: "Largeur du visage",
   faceHeightMm: "Hauteur du visage",

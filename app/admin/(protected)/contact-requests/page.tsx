@@ -168,7 +168,7 @@ export default async function AdminRequestsPage({
 
               {c.measurements && (
                 <dl className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {Object.entries(c.measurements as Record<string, number>).map(([k, v]) => (
+                  {Object.entries(c.measurements as Record<string, number>).filter(([k]) => k.endsWith("Mm")).map(([k, v]) => (
                     <span key={k} className="rounded-md bg-foreground/[0.04] px-2 py-1 text-muted">
                       {k.replace(/Mm$/, "")}: <span className="font-medium text-foreground">{v} mm</span>
                     </span>

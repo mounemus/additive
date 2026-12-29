@@ -3,13 +3,13 @@ import { FACE_SHAPES } from "@/lib/configurator";
 
 /**
  * Lien vers l'atelier Studio⁺ pour une demande client. N'emporte que la forme
- * du visage et les mesures connues, jamais l'identité. Les données sont dans le
+ * du visage, les mesures connues et leur marque d'échelle, jamais l'identité. Les données sont dans le
  * fragment (#) : le navigateur ne les envoie pas au serveur.
  */
 export function atelierUrl(faceShape: string | null, measurements: unknown): string | null {
   const src = (measurements ?? {}) as Record<string, unknown>;
   const mesures = Object.fromEntries(
-    Object.keys(MEASUREMENT_LABELS)
+    [...Object.keys(MEASUREMENT_LABELS), "echelle"]
       .filter((k) => typeof src[k] === "number")
       .map((k) => [k, src[k]])
   );
