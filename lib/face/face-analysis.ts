@@ -155,10 +155,12 @@ export function chasseRecommendation(m: FaceMeasurements): {
   else if (m.faceWidthMm < 145) frameWidth = "Monture moyenne (≈ 135 mm de large)";
   else frameWidth = "Monture large (≈ 145 mm de large)";
 
+  // Mesuré entre les yeux, où le nez est plus fin qu'aux plaquettes. Seuils 16 / 19
+  // ramenés à l'échelle juste (÷ 1,25) ; à recaler sur de vrais visages.
   const bridge =
-    m.noseBridgeMm < 16
+    m.noseBridgeMm < 12.8
       ? "Pont étroit (≈ 16 mm)"
-      : m.noseBridgeMm < 19
+      : m.noseBridgeMm < 15.2
         ? "Pont standard (≈ 17–18 mm)"
         : "Pont large (≈ 20 mm)";
 

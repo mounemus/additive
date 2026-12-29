@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { averageMeasurements, measureFace, type Landmark } from "@/lib/face/face-analysis";
+import { averageMeasurements, chasseRecommendation, measureFace, type Landmark } from "@/lib/face/face-analysis";
 import { atelierUrl } from "@/lib/face/atelier-link";
 
 describe("measureFace — étalon de l'iris", () => {
@@ -20,6 +20,14 @@ describe("measureFace — étalon de l'iris", () => {
   it("marque l'échelle, et la moyenne du scan la conserve", () => {
     const m = measureFace(lm, 1000, 1000)!;
     expect(averageMeasurements([m, m, m])?.echelle).toBe(2);
+  });
+});
+
+describe("chasseRecommendation — pont", () => {
+  it("seuils 12,8 et 15,2 mm", () => {
+    const pont = (mm: number) =>
+      chasseRecommendation({ ...measureFace(Array.from({ length: 478 }, (_, i) => ({ x: i / 478, y: i / 478 })), 100, 100)!, noseBridgeMm: mm }).bridge;
+    expect([12.7, 12.8, 15.1, 15.2].map((v) => pont(v).split(" ")[1])).toEqual(["étroit", "standard", "standard", "large"]);
   });
 });
 
