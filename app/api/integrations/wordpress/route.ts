@@ -31,6 +31,20 @@ function authorized(req: Request): boolean {
 export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
+  // `?id=` : une seule demande avec son concept complet (image comprise), pour l'atelier Studio⁺.
+  // Hors de la liste : ces images peuvent peser plusieurs Mo chacune.
+  const id = new URL(req.url).searchParams.get("id");
+  if (id) {
+    const order = await db.customizationRequest.findUnique({
+      where: { id: id.slice(0, 64) },
+      select: {
+        id: true, faceShape: true, measurements: true, conceptLabel: true, conceptSummary: true,
+        conceptData: true, matchRate: true, createdAt: true,
+      },
+    });
+    return order ? NextResponse.json({ order }) : NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
   const [orders, contacts, products, collections] = await Promise.all([
     db.customizationRequest.findMany({
       orderBy: { createdAt: "desc" },
