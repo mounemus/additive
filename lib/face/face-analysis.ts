@@ -48,8 +48,9 @@ function center(points: Landmark[]): Landmark {
 }
 
 function irisDiameterPx(lm: Landmark[], ring: number[]): number {
-  // Diamètre estimé : double du rayon moyen du cercle d'iris.
-  const pts = ring.map((i) => lm[i]).filter(Boolean);
+  // Diamètre estimé : double du rayon moyen du cercle d'iris. Le premier indice
+  // est le centre de l'iris : l'inclure réduit le rayon d'un cinquième.
+  const pts = ring.slice(1).map((i) => lm[i]).filter(Boolean);
   if (pts.length < 4) return 0;
   const c = center(pts);
   const r = pts.reduce((s, p) => s + dist(c, p), 0) / pts.length;
